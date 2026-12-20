@@ -1,1 +1,46 @@
+name: Pika Quant Cloud Auto-Trader
 
+on:
+  schedule:
+    - cron: "*/15 13-21 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      force_eval:
+        description: "美股休市時是否強制按最新真實收市價試跑策略？"
+        required: false
+        default: "false"
+        type: choice
+        options:
+          - "false"
+          - "true"
+
+permissions:
+  contents: write
+
+jobs:
+  run-trader:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Execute Quantitative Trading Engine
+        env:
+          FORCE_EVAL: ${{ github.event.inputs.force_eval || 'false' }}
+        run: python bot.py
+
+      - name: Save updated state to GitHub
+        run: |
+          git config user.name "Pika Quant Bot"
+          git config user.email "bot@pika-quant.local"
+          git add data/state.json
+          git diff --staged --quiet || git commit -m "chore: update quant state & journal [skip ci]"
+          git push
