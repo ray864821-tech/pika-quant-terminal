@@ -1,1 +1,901 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PIKA-QUANT // Bloomberg Cloud Terminal</title>
+  <style>
+    :root {
+      --bg-0: #06090e;
+      --bg-1: #0d121b;
+      --bg-2: #131a26;
+      --border: #233044;
+      --amber: #ff9900;
+      --amber-dim: rgba(255, 153, 0, 0.16);
+      --green: #00e676;
+      --red: #ff3d57;
+      --cyan: #38bdf8;
+      --text: #e6edf7;
+      --muted: #8b9bb4;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg-0);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang HK", "Noto Sans TC", sans-serif;
+      font-size: 13px;
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+    .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+    .muted { color: var(--muted); }
 
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      background: var(--bg-1);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-badge {
+      background: var(--amber);
+      color: #06090e;
+      font-weight: 800;
+      font-family: var(--mono);
+      padding: 2px 7px;
+      border-radius: 3px;
+      letter-spacing: 0.5px;
+    }
+    .status-pill {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 3px;
+      border: 1px solid var(--border);
+      background: var(--bg-2);
+      color: var(--cyan);
+    }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    button, select {
+      background: var(--bg-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 5px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--amber); color: var(--amber); }
+    button.active { background: var(--amber-dim); border-color: var(--amber); color: var(--amber); }
+
+    .tape {
+      display: flex;
+      gap: 14px;
+      overflow-x: auto;
+      padding: 6px 14px;
+      background: #090d14;
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    .tape-item { display: inline-flex; gap: 6px; cursor: pointer; padding: 1px 4px; border-radius: 3px; }
+    .tape-item:hover { background: var(--bg-2); }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+      padding: 10px 14px;
+    }
+    .kpi {
+      background: var(--bg-1);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 8px 10px;
+      position: relative;
+    }
+    .kpi-label {
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    .help {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      color: var(--amber);
+      font-size: 10px;
+      cursor: help;
+      flex-shrink: 0;
+    }
+    .kpi-val { font-size: 16px; font-weight: 700; margin-top: 2px; }
+    .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .progress-wrap {
+      height: 5px;
+      background: var(--bg-0);
+      border-radius: 3px;
+      overflow: hidden;
+      margin-top: 5px;
+    }
+    .progress-bar { height: 100%; background: var(--amber); transition: width 0.3s ease; }
+
+    #tooltip {
+      position: fixed;
+      display: none;
+      max-width: 280px;
+      background: #182233;
+      color: var(--text);
+      border: 1px solid var(--amber);
+      border-radius: 5px;
+      padding: 8px 10px;
+      font-size: 12px;
+      z-index: 99;
+      pointer-events: none;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 10px;
+      padding: 0 14px 10px;
+    }
+    @media (max-width: 980px) { .hero-grid { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--bg-1);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+    }
+    .panel-title {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--amber);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pika-stage {
+      position: relative;
+      background: radial-gradient(circle at 50% 35%, #1c283d, #090d14 75%);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      height: 220px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      overflow: hidden;
+    }
+    #pikaCanvas {
+      width: 192px;
+      height: 192px;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+    .speech {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      right: 8px;
+      background: rgba(13, 18, 27, 0.92);
+      border: 1px solid var(--amber);
+      color: var(--text);
+      border-radius: 5px;
+      padding: 6px 8px;
+      font-size: 11.5px;
+      z-index: 4;
+    }
+    .pika-meta {
+      margin-top: 8px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .sym-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+    .sym-tab { padding: 3px 8px; font-family: var(--mono); font-size: 11px; }
+    canvas.chart { width: 100%; height: 275px; display: block; background: #080c13; border-radius: 4px; }
+
+    .sub-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 10px;
+      padding: 0 14px 10px;
+    }
+    @media (max-width: 980px) { .sub-grid { grid-template-columns: 1fr; } }
+
+    .cost-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      font-size: 12px;
+    }
+    .cost-item {
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 6px 8px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td {
+      padding: 6px 6px;
+      border-bottom: 1px solid #1a2434;
+      text-align: left;
+      white-space: nowrap;
+    }
+    th { color: var(--muted); font-weight: 600; font-size: 11px; }
+    .table-wrap { overflow-x: auto; max-height: 260px; }
+
+    .journal-wrap { padding: 0 14px 24px; }
+    .filter-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .journal-card {
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--amber);
+      border-radius: 5px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
+    .journal-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 6px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .journal-sec { margin-top: 5px; font-size: 12.5px; color: #cbd5e1; }
+    .journal-sec strong { color: var(--amber); }
+    .review-box {
+      margin-top: 6px;
+      padding: 7px 9px;
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 4px;
+      font-size: 12px;
+    }
+    .banner-warn {
+      margin: 10px 14px 0;
+      padding: 8px 12px;
+      border-radius: 5px;
+      background: rgba(255, 153, 0, 0.12);
+      border: 1px solid var(--amber);
+      color: #ffd28a;
+      font-size: 12px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">
+      <span class="brand-badge">PIKA-QUANT</span>
+      <strong>雲端自主交易模擬器（富途香港基準）</strong>
+      <span id="marketStatus" class="status-pill">LOADING CLOUD STATE...</span>
+    </div>
+    <div class="controls">
+      <button id="refreshBtn" type="button">立即同步雲端</button>
+      <button id="autoSyncBtn" type="button" class="active">自動刷新：60s</button>
+      <button id="soundBtn" type="button">8-bit 音效：OFF</button>
+      <button id="exportCsvBtn" type="button">匯出 CSV 帳本</button>
+    </div>
+  </div>
+
+  <div id="warnBanner" class="banner-warn"></div>
+  <div id="tickerTape" class="tape"></div>
+
+  <section class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-label">總淨值 NLV <span class="help" data-tip="可用現金加埋所有持倉市值（減去做空負債）。單一真相來源，帳務恆等式時刻成立。">?</span></div>
+      <div id="kpiEquity" class="kpi-val num">$1,000,000.00</div>
+      <div id="kpiPnl" class="kpi-sub num">累計 P&amp;L: $0.00 (0.00%)</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">可用現金 <span class="help" data-tip="正數代表閒置現金（按約 4.0% 年息計息）；負數代表動用富途孖展融資（按約 6.8% 年息計息）。">?</span></div>
+      <div id="kpiCash" class="kpi-val num">$1,000,000.00</div>
+      <div id="kpiLev" class="kpi-sub num">槓桿率: 0.00x (上限 1.80x)</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">年化進度 vs 25% <span class="help" data-tip="按 (現時淨值 / 1M)^(365/已過日數) - 1 推算。運作日數較短時僅供參考，唔代表保證回報。">?</span></div>
+      <div id="kpiAnn" class="kpi-val num">0.00%</div>
+      <div class="progress-wrap"><div id="annBar" class="progress-bar" style="width:0%"></div></div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">勝率 Win Rate <span class="help" data-tip="已平倉交易中賺錢單數佔總平倉單數嘅比例。高回報策略有時勝率唔算極高，靠盈虧比同止蝕取勝。">?</span></div>
+      <div id="kpiWin" class="kpi-val num">0.0%</div>
+      <div id="kpiWL" class="kpi-sub num">0W / 0L</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Max Drawdown <span class="help" data-tip="由歷史最高淨值（Peak）回落到最低點嘅最大跌幅。超過 10% 會觸發雲端自動減倉保護。">?</span></div>
+      <div id="kpiMdd" class="kpi-val num">0.00%</div>
+      <div id="kpiPeak" class="kpi-sub num">Peak: $1,000,000.00</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Sharpe Ratio <span class="help" data-tip="經風險調整後嘅回報指標，愈高代表承擔每一分波動換返嚟嘅回報愈划算。">?</span></div>
+      <div id="kpiSharpe" class="kpi-val num">0.00</div>
+      <div id="kpiUpdated" class="kpi-sub">最後同步：--</div>
+    </div>
+  </section>
+
+  <section class="hero-grid">
+    <div class="panel">
+      <div class="panel-title">
+        <span>像素比卡超吉祥物</span>
+        <span id="pikaMoodTag" class="num" style="color:var(--cyan)">NEUTRAL</span>
+      </div>
+      <div id="pikaStage" class="pika-stage" title="點擊比卡超聽港式吐槽">
+        <div id="pikaSpeech" class="speech">點擊我聽盤勢吐槽！雲端引擎已接管帳本。</div>
+        <canvas id="pikaCanvas" width="32" height="32"></canvas>
+      </div>
+      <div class="pika-meta">
+        <span id="pikaLastTrade">最近平倉：--</span>
+        <span id="pikaHint">點擊互動</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">
+        <span>互動 K 線圖（EMA20 / EMA50 / 止蝕線）</span>
+        <div id="symTabs" class="sym-tabs"></div>
+      </div>
+      <canvas id="candleCanvas" class="chart"></canvas>
+    </div>
+  </section>
+
+  <section class="sub-grid">
+    <div class="panel">
+      <div class="panel-title">
+        <span>資產淨值曲線（Equity Curve）vs SPY 基準</span>
+        <span id="cloudInfo" class="muted num">Source: ./data/state.json</span>
+      </div>
+      <canvas id="equityCanvas" class="chart" style="height:215px;"></canvas>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">
+        <span>富途牛牛真實摩擦成本累計</span>
+        <span id="totalFriction" class="num neg">$0.00</span>
+      </div>
+      <div class="cost-grid">
+        <div class="cost-item"><span class="muted">佣金 Commission</span><span id="cComm" class="num">$0.00</span></div>
+        <div class="cost-item"><span class="muted">平台費 Platform</span><span id="cPlat" class="num">$0.00</span></div>
+        <div class="cost-item"><span class="muted">交收/SEC/TAF</span><span id="cReg" class="num">$0.00</span></div>
+        <div class="cost-item"><span class="muted">Spread &amp; 滑價</span><span id="cSlip" class="num">$0.00</span></div>
+        <div class="cost-item"><span class="muted">美股 30% 股息稅</span><span id="cTax" class="num">$0.00</span></div>
+        <div class="cost-item"><span class="muted">現金利息收入</span><span id="cIntIn" class="num pos">+$0.00</span></div>
+        <div class="cost-item" style="grid-column:span 2"><span class="muted">孖展融資 / 融券借貨息</span><span id="cIntOut" class="num neg">$0.00</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sub-grid">
+    <div class="panel">
+      <div class="panel-title"><span>現時持倉明細（Positions）</span><span id="posCount" class="num">0 隻</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>代號</th><th>方向</th><th>股數</th><th>均價</th><th>現價</th><th>止蝕 SL</th><th>未實現 P&amp;L</th>
+            </tr>
+          </thead>
+          <tbody id="posBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title"><span>最近成交紀錄（Trades）</span><span id="tradeCount" class="num">0 筆</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>時間</th><th>代號</th><th>動作</th><th>股數</th><th>成交價</th><th>費用</th><th>已實現 P&amp;L</th>
+            </tr>
+          </thead>
+          <tbody id="tradeBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="journal-wrap">
+    <div class="panel">
+      <div class="panel-title">
+        <span>新手交易員心理／盤勢解讀日誌</span>
+        <span class="muted">純雲端同步 · 0 Token 教學引擎</span>
+      </div>
+      <div class="filter-row" id="journalFilters">
+        <button type="button" class="active" data-filter="ALL">全部</button>
+        <button type="button" data-filter="OPEN">開倉</button>
+        <button type="button" data-filter="CLOSE">平倉</button>
+        <button type="button" data-filter="DIVIDEND">派息扣稅</button>
+      </div>
+      <div id="journalList"></div>
+    </div>
+  </section>
+
+  <div id="tooltip"></div>
+
+  <script>
+    window.addEventListener("error", (ev) => {
+      const warn = document.getElementById("warnBanner");
+      if (warn) {
+        warn.style.display = "block";
+        warn.textContent = "頁面腳本錯誤：" + (ev.message || "Unknown error");
+      }
+    });
+
+    const STATE_URL = "./data/state.json";
+    let STATE = null;
+    let selectedSym = "NVDA";
+    let journalFilter = "ALL";
+    let soundEnabled = false;
+    let autoSyncTimer = null;
+    let animTick = 0;
+    let lastMoodPlayed = null;
+
+    const PIKA_PALETTE = {
+      ".": null, "K": "#141820", "Y": "#ffd400", "D": "#d9a300",
+      "R": "#ff3b30", "W": "#ffffff", "G": "#22d3ee", "C": "#94a3b8", "B": "#38bdf8"
+    };
+
+    function buildPikaGrid(mood, frame) {
+      const g = Array.from({ length: 32 }, () => Array(32).fill("."));
+      const put = (x, y, ch) => { if (x >= 0 && x < 32 && y >= 0 && y < 32) g[y][x] = ch; };
+      const rect = (x0, y0, w, h, ch) => {
+        for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) put(x, y, ch);
+      };
+      const bounce = mood === "ecstatic" ? (frame % 2 === 0 ? -2 : 1) : (mood === "cry" ? 3 : 0);
+      const earShift = mood === "happy" ? (frame % 2 === 0 ? -1 : 1) : 0;
+
+      rect(6 + earShift, 3 + bounce, 3, 6, "Y");
+      rect(6 + earShift, 3 + bounce, 3, 2, "K");
+      rect(22 - earShift, 3 + bounce, 3, 6, "Y");
+      rect(22 - earShift, 3 + bounce, 3, 2, "K");
+      rect(8, 9 + bounce, 16, 12, "Y");
+      rect(9, 20 + bounce, 14, 7, "Y");
+      rect(10, 27 + bounce, 4, 3, "D");
+      rect(18, 27 + bounce, 4, 3, "D");
+      rect(24, 18 + bounce, 4, 2, "D");
+      rect(27, 13 + bounce, 3, 6, "Y");
+      rect(9, 16 + bounce, 3, 2, "R");
+      rect(20, 16 + bounce, 3, 2, "R");
+
+      if (mood === "ecstatic") {
+        rect(10, 13 + bounce, 5, 3, "K"); rect(17, 13 + bounce, 5, 3, "K");
+        put(11, 14 + bounce, "G"); put(13, 14 + bounce, "G");
+        put(18, 14 + bounce, "G"); put(20, 14 + bounce, "G");
+        rect(15, 14 + bounce, 2, 1, "K"); rect(14, 18 + bounce, 4, 2, "R");
+      } else if (mood === "cry") {
+        put(11, 14 + bounce, "K"); put(12, 15 + bounce, "K");
+        put(20, 14 + bounce, "K"); put(19, 15 + bounce, "K");
+        const tearY = 17 + (frame % 4);
+        rect(10, tearY, 2, 4, "B"); rect(20, tearY, 2, 4, "B");
+        rect(14, 19 + bounce, 4, 1, "K");
+        rect(8, 1, 16, 2, "C");
+        if (frame % 2 === 0) { put(13, 3, "B"); put(19, 3, "B"); }
+      } else if (mood === "sweat") {
+        rect(11, 13 + bounce, 2, 2, "K"); rect(19, 13 + bounce, 2, 2, "K");
+        rect(25, 9 + (frame % 3), 2, 3, "B"); rect(14, 19 + bounce, 4, 1, "K");
+      } else if (mood === "happy") {
+        rect(11, 13 + bounce, 2, 2, "K"); rect(19, 13 + bounce, 2, 2, "K");
+        rect(14, 18 + bounce, 4, 1, "K"); put(13, 17 + bounce, "K"); put(18, 17 + bounce, "K");
+      } else {
+        rect(11, 13 + bounce, 2, 2, "K"); rect(19, 13 + bounce, 2, 2, "K");
+        rect(14, 18 + bounce, 4, 1, "K");
+        if (frame % 6 === 0) { rect(11, 13 + bounce, 2, 2, "Y"); rect(19, 13 + bounce, 2, 2, "Y"); }
+      }
+      if (mood === "ecstatic" && frame % 2 === 0) {
+        rect(2, 6, 3, 2, "Y"); put(4, 8, "Y"); rect(27, 5, 3, 2, "Y"); put(27, 7, "Y");
+      }
+      return g;
+    }
+
+    function renderPikachu() {
+      const canvas = document.getElementById("pikaCanvas");
+      const ctx = canvas.getContext("2d");
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, 32, 32);
+      const mood = STATE?.pikachu?.mood || "neutral";
+      const grid = buildPikaGrid(mood, animTick);
+      for (let y = 0; y < 32; y++) {
+        for (let x = 0; x < 32; x++) {
+          const color = PIKA_PALETTE[grid[y][x]];
+          if (color) { ctx.fillStyle = color; ctx.fillRect(x, y, 1, 1); }
+        }
+      }
+    }
+
+    function play8Bit(mood) {
+      if (!soundEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "square";
+        const notes = mood === "cry" ? [330, 262, 196] : mood === "ecstatic" ? [523, 659, 784, 1046] : [440, 554];
+        const now = ctx.currentTime;
+        notes.forEach((f, i) => osc.frequency.setValueAtTime(f, now + i * 0.08));
+        gain.gain.setValueAtTime(0.04, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + notes.length * 0.09);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now); osc.stop(now + notes.length * 0.09 + 0.02);
+      } catch (_) {}
+    }
+
+    const fmtMoney = (n) => {
+      const v = Number(n || 0);
+      return (v < 0 ? "-" : "") + "$" + Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    };
+
+    function renderAll() {
+      if (!STATE) return;
+      const m = STATE.meta || {};
+      const a = STATE.account || {};
+      const c = STATE.costs || {};
+      const p = STATE.pikachu || {};
+      const quotes = STATE.quotes || {};
+
+      document.getElementById("marketStatus").textContent = m.marketStatus || "CLOUD SYNCED";
+      document.getElementById("kpiUpdated").textContent = "最後同步：" + (m.lastUpdated ? new Date(m.lastUpdated).toLocaleString("zh-HK") : "--");
+
+      const initCap = Number(m.initialCapital || 1000000);
+      const eq = Number(a.equity || initCap);
+      const pnl = eq - initCap;
+      const pnlPct = (pnl / initCap) * 100;
+
+      const eqEl = document.getElementById("kpiEquity");
+      eqEl.textContent = fmtMoney(eq);
+      eqEl.className = "kpi-val num " + (pnl >= 0 ? "pos" : "neg");
+
+      const pnlEl = document.getElementById("kpiPnl");
+      pnlEl.textContent = `累計 P&L: ${pnl >= 0 ? "+" : ""}${fmtMoney(pnl)} (${pnlPct >= 0 ? "+" : ""}${pnlPct.toFixed(2)}%)`;
+      pnlEl.className = "kpi-sub num " + (pnl >= 0 ? "pos" : "neg");
+
+      document.getElementById("kpiCash").textContent = fmtMoney(a.cash);
+      document.getElementById("kpiLev").textContent = `槓桿率: ${Number(a.leverage || 0).toFixed(2)}x (上限 1.80x)`;
+
+      let annPct = 0;
+      if (m.startDate && m.lastUpdated) {
+        const days = Math.max(1, (new Date(m.lastUpdated) - new Date(m.startDate)) / 86400000);
+        annPct = (Math.pow(Math.max(0.01, eq / initCap), 365 / days) - 1) * 100;
+      }
+      const annEl = document.getElementById("kpiAnn");
+      annEl.textContent = (annPct >= 0 ? "+" : "") + annPct.toFixed(2) + "%";
+      annEl.className = "kpi-val num " + (annPct >= 25 ? "pos" : "");
+      document.getElementById("annBar").style.width = Math.max(0, Math.min(100, (annPct / 25) * 100)) + "%";
+
+      const w = Number(a.winCount || 0);
+      const l = Number(a.lossCount || 0);
+      const wr = (w + l) > 0 ? (w / (w + l)) * 100 : 0;
+      document.getElementById("kpiWin").textContent = wr.toFixed(1) + "%";
+      document.getElementById("kpiWL").textContent = `${w}W / ${l}L`;
+
+      const mddPct = Number(m.maxDrawdown || 0) * 100;
+      const mddEl = document.getElementById("kpiMdd");
+      mddEl.textContent = "-" + mddPct.toFixed(2) + "%";
+      mddEl.className = "kpi-val num " + (mddPct > 10 ? "neg" : "");
+      document.getElementById("kpiPeak").textContent = "Peak: " + fmtMoney(m.peakEquity || initCap);
+
+      const hist = STATE.equityHistory || [];
+      let sharpe = 0;
+      if (hist.length > 3) {
+        const rets = [];
+        for (let i = 1; i < hist.length; i++) {
+          if (hist[i - 1].equity > 0) rets.push((hist[i].equity - hist[i - 1].equity) / hist[i - 1].equity);
+        }
+        const mean = rets.reduce((s, x) => s + x, 0) / rets.length;
+        const sd = Math.sqrt(rets.reduce((s, x) => s + Math.pow(x - mean, 2), 0) / rets.length);
+        if (sd > 0) sharpe = (mean / sd) * Math.sqrt(252);
+      }
+      document.getElementById("kpiSharpe").textContent = sharpe.toFixed(2);
+
+      const syms = Object.keys(quotes);
+      if (syms.length && !quotes[selectedSym]) selectedSym = syms[0];
+      document.getElementById("tickerTape").innerHTML = syms.map(s => {
+        const q = quotes[s];
+        const cls = q.changePct >= 0 ? "pos" : "neg";
+        return `<span class="tape-item" onclick="selectSym('${s}')"><strong>${s}</strong> $${Number(q.price).toFixed(2)} <span class="${cls}">${q.changePct >= 0 ? "+" : ""}${Number(q.changePct).toFixed(2)}%</span></span>`;
+      }).join("");
+
+      document.getElementById("symTabs").innerHTML = syms.map(s =>
+        `<button type="button" class="sym-tab ${s === selectedSym ? "active" : ""}" onclick="selectSym('${s}')">${s}</button>`
+      ).join("");
+
+      const frictionTotal = Number(c.commission || 0) + Number(c.platformFee || 0) + Number(c.regulatoryAndSettlement || 0) + Number(c.spreadAndSlippage || 0) + Number(c.dividendTax || 0) + Number(c.marginAndBorrowPaid || 0);
+      document.getElementById("totalFriction").textContent = "-" + fmtMoney(frictionTotal);
+      document.getElementById("cComm").textContent = fmtMoney(c.commission);
+      document.getElementById("cPlat").textContent = fmtMoney(c.platformFee);
+      document.getElementById("cReg").textContent = fmtMoney(c.regulatoryAndSettlement);
+      document.getElementById("cSlip").textContent = fmtMoney(c.spreadAndSlippage);
+      document.getElementById("cTax").textContent = fmtMoney(c.dividendTax);
+      document.getElementById("cIntIn").textContent = "+" + fmtMoney(c.cashInterestEarned);
+      document.getElementById("cIntOut").textContent = "-" + fmtMoney(c.marginAndBorrowPaid);
+
+      document.getElementById("pikaMoodTag").textContent = (p.mood || "neutral").toUpperCase();
+      document.getElementById("pikaSpeech").textContent = p.reason || "等待雲端交易訊號...";
+      document.getElementById("pikaLastTrade").textContent = "最近平倉：" + (p.lastClosedReturnPct == null ? "--" : (p.lastClosedReturnPct >= 0 ? "+" : "") + Number(p.lastClosedReturnPct).toFixed(2) + "%");
+      if (p.mood && p.mood !== lastMoodPlayed) { lastMoodPlayed = p.mood; play8Bit(p.mood); }
+
+      const posEntries = Object.values(STATE.positions || {});
+      document.getElementById("posCount").textContent = posEntries.length + " 隻";
+      document.getElementById("posBody").innerHTML = posEntries.length ? posEntries.map(pos => {
+        const isLong = pos.qty > 0;
+        const upnl = Number(pos.unrealizedPnl || 0);
+        return `<tr>
+          <td><strong>${pos.symbol}</strong></td>
+          <td class="${isLong ? "pos" : "neg"}">${isLong ? "LONG" : "SHORT"}</td>
+          <td class="num">${Math.abs(pos.qty)}</td>
+          <td class="num">$${Number(pos.avgPrice).toFixed(2)}</td>
+          <td class="num">$${Number(pos.markPrice).toFixed(2)}</td>
+          <td class="num">$${Number(pos.stopLoss).toFixed(2)}</td>
+          <td class="num ${upnl >= 0 ? "pos" : "neg"}">${upnl >= 0 ? "+" : ""}${fmtMoney(upnl)}</td>
+        </tr>`;
+      }).join("") : `<tr><td colspan="7" class="muted">現時空倉觀望中</td></tr>`;
+
+      const trades = STATE.trades || [];
+      document.getElementById("tradeCount").textContent = trades.length + " 筆";
+      document.getElementById("tradeBody").innerHTML = trades.slice(0, 40).map(t => {
+        const rp = t.realizedPnl == null ? "--" : `<span class="${t.realizedPnl >= 0 ? "pos" : "neg"}">${t.realizedPnl >= 0 ? "+" : ""}${fmtMoney(t.realizedPnl)}</span>`;
+        return `<tr>
+          <td class="num muted">${(t.time || "").slice(5, 16)}</td>
+          <td><strong>${t.symbol}</strong></td>
+          <td class="num">${t.side}</td>
+          <td class="num">${t.qty}</td>
+          <td class="num">$${Number(t.price).toFixed(2)}</td>
+          <td class="num">$${Number(t.fees || 0).toFixed(2)}</td>
+          <td class="num">${rp}</td>
+        </tr>`;
+      }).join("") || `<tr><td colspan="7" class="muted">尚未有成交紀錄</td></tr>`;
+
+      renderJournal();
+      renderCandleChart();
+      renderEquityChart();
+    }
+
+    function renderJournal() {
+      const list = (STATE?.journal || []).filter(j => journalFilter === "ALL" || j.type === journalFilter);
+      document.getElementById("journalList").innerHTML = list.length ? list.map(j => `
+        <article class="journal-card">
+          <div class="journal-head">
+            <span>[${j.type}] ${j.title}</span>
+            <span class="num muted">${j.time}</span>
+          </div>
+          <div class="journal-sec"><strong>【盤勢白話拆解】</strong>${j.marketDecode || ""}</div>
+          <div class="journal-sec"><strong>【倉位數學與富途成本】</strong>${j.sizingAndFutu || ""}</div>
+          <div class="journal-sec"><strong>【交易員心理課】</strong>${j.psychology || ""}</div>
+          <div class="journal-sec"><strong>【新手術語小字典】</strong>${j.glossary || ""}</div>
+          ${j.review ? `<div class="review-box"><strong>【平倉覆盤】</strong>${j.review}</div>` : ""}
+        </article>
+      `).join("") : `<div class="muted">暫時未有符合篩選條件嘅教學日誌。</div>`;
+    }
+
+    function renderCandleChart() {
+      const canvas = document.getElementById("candleCanvas");
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.max(1, rect.width * dpr);
+      canvas.height = Math.max(1, rect.height * dpr);
+      const ctx = canvas.getContext("2d");
+      ctx.scale(dpr, dpr);
+      const W = rect.width, H = rect.height;
+      ctx.clearRect(0, 0, W, H);
+
+      const bars = (STATE?.candles?.[selectedSym] || []).slice(-50);
+      if (!bars.length) {
+        ctx.fillStyle = "#8b9bb4";
+        ctx.fillText("等待雲端同步 K 線數據...", 20, 40);
+        return;
+      }
+
+      const padL = 10, padR = 56, padT = 14, padB = 22;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const minP = Math.min(...bars.map(b => b.l));
+      const maxP = Math.max(...bars.map(b => b.h));
+      const span = Math.max(0.01, maxP - minP);
+      const yOf = (p) => padT + (1 - (p - minP) / span) * plotH;
+
+      ctx.strokeStyle = "#182233"; ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const y = padT + (plotH * i) / 4;
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+        ctx.fillStyle = "#8b9bb4"; ctx.font = "11px monospace";
+        ctx.fillText("$" + (maxP - (span * i) / 4).toFixed(1), W - padR + 4, y + 4);
+      }
+
+      const step = plotW / bars.length;
+      const bodyW = Math.max(2, step * 0.62);
+      bars.forEach((b, i) => {
+        const x = padL + i * step + step / 2;
+        const up = b.c >= b.o;
+        ctx.strokeStyle = ctx.fillStyle = up ? "#00e676" : "#ff3d57";
+        ctx.beginPath(); ctx.moveTo(x, yOf(b.h)); ctx.lineTo(x, yOf(b.l)); ctx.stroke();
+        const yO = yOf(b.o), yC = yOf(b.c);
+        ctx.fillRect(x - bodyW / 2, Math.min(yO, yC), bodyW, Math.max(1.5, Math.abs(yC - yO)));
+      });
+
+      const drawLine = (key, color) => {
+        ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.beginPath();
+        bars.forEach((b, i) => {
+          const x = padL + i * step + step / 2, y = yOf(b[key] ?? b.c);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      };
+      drawLine("ema20", "#ff9900");
+      drawLine("ema50", "#38bdf8");
+
+      const pos = STATE?.positions?.[selectedSym];
+      if (pos && pos.stopLoss >= minP && pos.stopLoss <= maxP) {
+        const ySl = yOf(pos.stopLoss);
+        ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = "#ff3d57";
+        ctx.beginPath(); ctx.moveTo(padL, ySl); ctx.lineTo(W - padR, ySl); ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = "#ff3d57"; ctx.font = "11px monospace";
+        ctx.fillText("SL " + Number(pos.stopLoss).toFixed(1), padL + 4, ySl - 4);
+      }
+    }
+
+    function renderEquityChart() {
+      const canvas = document.getElementById("equityCanvas");
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.max(1, rect.width * dpr);
+      canvas.height = Math.max(1, rect.height * dpr);
+      const ctx = canvas.getContext("2d");
+      ctx.scale(dpr, dpr);
+      const W = rect.width, H = rect.height;
+      ctx.clearRect(0, 0, W, H);
+
+      const hist = STATE?.equityHistory || [];
+      if (hist.length < 2) {
+        ctx.fillStyle = "#8b9bb4";
+        ctx.fillText("累積至少 2 次雲端同步後顯示 Equity Curve vs SPY。", 16, 36);
+        return;
+      }
+
+      const eq0 = hist[0].equity || 1000000;
+      const spy0 = hist.find(h => h.spy)?.spy || 1;
+      const eqSeries = hist.map(h => ((h.equity / eq0) - 1) * 100);
+      const spySeries = hist.map(h => h.spy ? ((h.spy / spy0) - 1) * 100 : 0);
+      const all = [...eqSeries, ...spySeries];
+      const minV = Math.min(-1, ...all), maxV = Math.max(1, ...all);
+      const padL = 46, padR = 12, padT = 12, padB = 20;
+      const yOf = (v) => padT + (1 - (v - minV) / (maxV - minV)) * (H - padT - padB);
+      const xOf = (i) => padL + (i / (hist.length - 1)) * (W - padL - padR);
+
+      ctx.strokeStyle = "#182233";
+      ctx.beginPath(); ctx.moveTo(padL, yOf(0)); ctx.lineTo(W - padR, yOf(0)); ctx.stroke();
+
+      const draw = (arr, color) => {
+        ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath();
+        arr.forEach((v, i) => i === 0 ? ctx.moveTo(xOf(i), yOf(v)) : ctx.lineTo(xOf(i), yOf(v)));
+        ctx.stroke();
+      };
+      draw(spySeries, "#8b9bb4");
+      draw(eqSeries, "#00e676");
+
+      ctx.fillStyle = "#8b9bb4"; ctx.font = "11px monospace";
+      ctx.fillText(maxV.toFixed(1) + "%", 4, padT + 8);
+      ctx.fillText(minV.toFixed(1) + "%", 4, H - padB);
+      ctx.fillStyle = "#00e676"; ctx.fillText("— PIKA EQ", padL + 6, padT + 10);
+      ctx.fillStyle = "#8b9bb4"; ctx.fillText("— SPY", padL + 84, padT + 10);
+    }
+
+    async function loadCloudState() {
+      const warn = document.getElementById("warnBanner");
+      try {
+        const res = await fetch(`${STATE_URL}?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        STATE = await res.json();
+        warn.style.display = "none";
+        renderAll();
+      } catch (err) {
+        warn.style.display = "block";
+        warn.textContent = `未能讀取 ./data/state.json（${err.message}）。請確認已先跑完 GitHub Actions 並已啟用 GitHub Pages。`;
+      }
+    }
+
+    function selectSym(sym) { selectedSym = sym; renderAll(); }
+
+    document.getElementById("refreshBtn").addEventListener("click", loadCloudState);
+    document.getElementById("autoSyncBtn").addEventListener("click", (e) => {
+      if (autoSyncTimer) {
+        clearInterval(autoSyncTimer); autoSyncTimer = null;
+        e.target.textContent = "自動刷新：OFF"; e.target.classList.remove("active");
+      } else {
+        autoSyncTimer = setInterval(loadCloudState, 60000);
+        e.target.textContent = "自動刷新：60s"; e.target.classList.add("active");
+        loadCloudState();
+      }
+    });
+    document.getElementById("soundBtn").addEventListener("click", (e) => {
+      soundEnabled = !soundEnabled;
+      e.target.textContent = "8-bit 音效：" + (soundEnabled ? "ON" : "OFF");
+      e.target.classList.toggle("active", soundEnabled);
+      if (soundEnabled) play8Bit(STATE?.pikachu?.mood || "happy");
+    });
+    document.getElementById("pikaStage").addEventListener("click", () => {
+      const speech = document.getElementById("pikaSpeech");
+      const mood = STATE?.pikachu?.mood || "neutral";
+      const eq = Number(STATE?.account?.equity || 1000000);
+      const lines = {
+        ecstatic: `正呀！淨值去到 ${fmtMoney(eq)}，比卡超戴黑超都遮唔住個樣！`,
+        happy: `穩穩陣陣食緊波段，記住唔好亂追高，跟足止蝕就得。`,
+        neutral: `托住腮幫等 EMA ＋ MACD 訊號，空倉唔代表冇做事！`,
+        sweat: `啱啱小蝕少少，好過唔止蝕硬食大浪，冷靜等下轉。`,
+        cry: `嗚哇！觸發回撤或止蝕警報，好彩有雲端風控幫手煞車！`
+      };
+      speech.textContent = lines[mood] || lines.neutral;
+      play8Bit(mood);
+    });
+    document.getElementById("exportCsvBtn").addEventListener("click", () => {
+      const rows = [["Time", "Symbol", "Side", "Qty", "Price", "Fees", "Slippage", "RealizedPnL", "Note"]];
+      (STATE?.trades || []).forEach(t => rows.push([t.time, t.symbol, t.side, t.qty, t.price, t.fees, t.slippage, t.realizedPnl ?? "", `"${(t.note || "").replace(/"/g, '""')}"`]));
+      const csv = rows.map(r => r.join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "pika_quant_ledger.csv";
+      a.click();
+    });
+    document.getElementById("journalFilters").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-filter]");
+      if (!btn) return;
+      journalFilter = btn.dataset.filter;
+      document.querySelectorAll("#journalFilters button").forEach(b => b.classList.toggle("active", b === btn));
+      renderJournal();
+    });
+
+    const tip = document.getElementById("tooltip");
+    document.addEventListener("mouseover", (e) => {
+      const el = e.target.closest("[data-tip]");
+      if (!el) return;
+      tip.textContent = el.dataset.tip;
+      tip.style.display = "block";
+      tip.style.left = Math.min(window.innerWidth - 300, e.clientX + 12) + "px";
+      tip.style.top = (e.clientY + 14) + "px";
+    });
+    document.addEventListener("mouseout", (e) => {
+      if (e.target.closest("[data-tip]")) tip.style.display = "none";
+    });
+
+    setInterval(() => { animTick++; renderPikachu(); }, 320);
+    window.addEventListener("resize", () => { renderCandleChart(); renderEquityChart(); });
+    autoSyncTimer = setInterval(loadCloudState, 60000);
+    loadCloudState();
+  </script>
+</body>
+</html>
