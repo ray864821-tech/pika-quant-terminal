@@ -1,1 +1,43 @@
-
+{
+  "meta": {
+    "initialCapital": 1000000.0,
+    "targetAnnualReturn": 0.25,
+    "startDate": null,
+    "lastUpdated": null,
+    "marketStatus": "INITIALIZING",
+    "lastInterestDate": null,
+    "lastDivCheckDate": null,
+    "peakEquity": 1000000.0,
+    "maxDrawdown": 0.0
+  },
+  "account": {
+    "cash": 1000000.0,
+    "equity": 1000000.0,
+    "grossExposure": 0.0,
+    "leverage": 0.0,
+    "realizedPnl": 0.0,
+    "unrealizedPnl": 0.0,
+    "winCount": 0,
+    "lossCount": 0
+  },
+  "costs": {
+    "commission": 0.0,
+    "platformFee": 0.0,
+    "regulatoryAndSettlement": 0.0,
+    "spreadAndSlippage": 0.0,
+    "dividendTax": 0.0,
+    "cashInterestEarned": 0.0,
+    "marginAndBorrowPaid": 0.0
+  },
+  "pikachu": {
+    "mood": "neutral",
+    "reason": "未有平倉紀錄，準備睇盤搵靚位！",
+    "lastClosedReturnPct": null
+  },
+  "positions": {},
+  "quotes": {},
+  "candles": {},
+  "equityHistory": [],
+  "trades": [],
+  "journal": []
+}
