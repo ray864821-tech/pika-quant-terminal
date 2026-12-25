@@ -3,7 +3,7 @@
     "initialCapital": 1000000.0,
     "targetAnnualReturn": 0.25,
     "startDate": "2026-12-20T15:01:35.130705+00:00",
-    "lastUpdated": "2026-12-25T21:08:53.462988+00:00",
+    "lastUpdated": "2026-12-25T21:50:10.877322+00:00",
     "marketStatus": "US MARKET CLOSED · LAST REAL SESSION",
     "lastInterestDate": "2026-12-25",
     "lastDivCheckDate": "2026-12-25",
@@ -5272,6 +5272,11 @@
     },
     {
       "t": "2026-12-25T21:08:53.462988+00:00",
+      "equity": 1012810.9930000001,
+      "spy": 740.23
+    },
+    {
+      "t": "2026-12-25T21:50:10.877322+00:00",
       "equity": 1012810.9930000001,
       "spy": 740.23
     }
