@@ -3,8 +3,8 @@
     "initialCapital": 1000000.0,
     "targetAnnualReturn": 0.25,
     "startDate": "2026-12-20T15:01:35.130705+00:00",
-    "lastUpdated": "2026-12-25T13:51:46.009818+00:00",
-    "marketStatus": "US MARKET CLOSED · LAST REAL SESSION",
+    "lastUpdated": "2026-12-25T14:44:23.928989+00:00",
+    "marketStatus": "LIVE REAL-TIME",
     "lastInterestDate": "2026-12-25",
     "lastDivCheckDate": "2026-12-25",
     "peakEquity": 1016984.88,
@@ -50,7 +50,7 @@
       "qty": 638,
       "avgPrice": 393.9713,
       "markPrice": 395.18,
-      "stopLoss": 387.73,
+      "stopLoss": 388.06,
       "openedAt": "2026-12-22 00:45 HKT",
       "unrealizedPnl": 771.15,
       "returnPct": 0.31
@@ -90,7 +90,7 @@
       "qty": 370,
       "avgPrice": 680.9742,
       "markPrice": 682.04,
-      "stopLoss": 674.58,
+      "stopLoss": 675.56,
       "openedAt": "2026-12-25 02:11 HKT",
       "unrealizedPnl": 394.35,
       "returnPct": 0.16
@@ -5227,6 +5227,11 @@
     },
     {
       "t": "2026-12-25T13:51:46.009818+00:00",
+      "equity": 1012810.9930000001,
+      "spy": 740.23
+    },
+    {
+      "t": "2026-12-25T14:44:23.928989+00:00",
       "equity": 1012810.9930000001,
       "spy": 740.23
     }
